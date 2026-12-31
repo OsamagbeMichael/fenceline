@@ -1,0 +1,44 @@
+{
+  "name": "fenceline-web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --hostname localhost --port 3040",
+    "build": "next build",
+    "start": "next start --port 3040",
+    "lint": "eslint",
+    "test": "vitest run --exclude '**/*.mine.test.ts'",
+    "test:mine": "vitest run mine",
+    "typecheck": "tsc --noEmit",
+    "seed": "node --env-file-if-exists=../.env scripts/seed.ts",
+    "migrate": "node --env-file-if-exists=../.env scripts/migrate.ts",
+    "history": "node --max-old-space-size=2048 --env-file-if-exists=../.env scripts/history.ts",
+    "map-worker": "cp node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs public/",
+    "predev": "npm run -s map-worker",
+    "prebuild": "npm run -s map-worker"
+  },
+  "dependencies": {
+    "animejs": "^5.1.0",
+    "maplibre-gl": "^6.23.1",
+    "next": "^16.5.3",
+    "postgres": "^4.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
+    "three": "^0.188.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "^4.3.3",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "eslint": "^10.17.0",
+    "eslint-config-next": "^16.5.3",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  },
+  "type": "module"
+}

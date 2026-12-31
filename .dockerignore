@@ -1,0 +1,13 @@
+# Never copied into an image: secrets, and anything the image builds for itself.
+**/.env
+**/.env.*
+**/node_modules
+**/.next
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/*.tsbuildinfo
+**/.DS_Store
+.git
+detector/assets/yolox_s.onnx
+detector/measure

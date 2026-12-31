@@ -1,0 +1,20 @@
+# One block per camera. `id` must match a row in the database's cameras table.
+#
+# A source can be:
+#   a video file            "assets/warehouse.mp4"
+#   a real network camera   "rtsp://${CAMERA_USER}:${CAMERA_PASSWORD}@192.168.1.20/stream1"
+#   this computer's webcam  "webcam:0"
+# ${NAME} is read from .env, so a camera's password never sits in this file.
+
+[[camera]]
+id = "warehouse"
+source = "assets/warehouse.mp4"
+
+[[camera]]
+id = "car-park"
+source = "assets/person-bicycle-car-detection.mp4"
+
+# A practice clip: a worker stands at a post, then the picture is frozen for 150 seconds, like a guard who fell asleep.
+[[camera]]
+id = "guard-room"
+source = "assets/guard-post.mp4"

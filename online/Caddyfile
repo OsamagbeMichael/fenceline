@@ -1,0 +1,16 @@
+{$SITE} {
+	encode
+	request_body {
+		max_size 1MB
+	}
+	header Strict-Transport-Security max-age=31536000
+
+	# Live pictures go to the camera service. /exercise is also a page, so only WebSockets go there.
+	@live {
+		path /stream /exercise /drone
+		header Connection *Upgrade*
+		header Upgrade websocket
+	}
+	reverse_proxy @live detector:8040
+	reverse_proxy web:3040
+}

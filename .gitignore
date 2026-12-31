@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+.pytest_cache/
+node_modules/
+.next/
+.env
+.env.local
+.env.online
+DEPLOY.md
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts
+detector/assets/yolox_s.onnx
+web/public/maplibre-gl-worker.mjs

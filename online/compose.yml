@@ -1,0 +1,82 @@
+# Everything Fenceline needs on one server. Start it from the project folder:
+#   docker compose --env-file .env.online -f online/compose.yml up -d --build --wait
+name: fenceline-online
+
+x-web: &web
+  build: { context: .., dockerfile: web/Dockerfile }
+  image: fenceline-web
+  restart: unless-stopped
+  logging: &logs { driver: json-file, options: { max-size: 10m, max-file: "3" } } # old logs can't fill the disk
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment: { POSTGRES_USER: fenceline, POSTGRES_DB: fenceline, POSTGRES_PASSWORD: "${OWNER_PASSWORD:?}" }
+    volumes:
+      - data:/var/lib/postgresql/data
+      - ../db:/docker-entrypoint-initdb.d:ro
+    healthcheck: { test: pg_isready -h localhost -U fenceline, interval: 5s, retries: 20 }
+    logging: *logs
+
+  # Runs once at each start: fills a new database, then stops.
+  setup:
+    <<: *web
+    restart: "no"
+    command: node scripts/online.ts setup
+    environment: &owner
+      ONLINE: "true"
+      DATABASE_URL: postgresql://fenceline:${OWNER_PASSWORD}@db:5432/fenceline
+      WEB_PASSWORD: ${WEB_PASSWORD:?}
+      DETECTOR_PASSWORD: ${DETECTOR_PASSWORD:?}
+      COMMISSIONER_PASSWORD: ${DEMO_PASSWORD:?}
+      COMMANDER_PASSWORD: ${DEMO_PASSWORD}
+      OPERATOR_PASSWORD: ${DEMO_PASSWORD}
+      OFFICER_PASSWORD: ${DEMO_PASSWORD}
+      ANALYST_PASSWORD: ${DEMO_PASSWORD}
+    depends_on: { db: { condition: service_healthy } }
+
+  # Wipes what visitors did, every night at 03:00 UTC.
+  nightly:
+    <<: *web
+    init: true
+    command: node scripts/online.ts nightly
+    environment: *owner
+    depends_on: { setup: { condition: service_completed_successfully } }
+
+  web:
+    <<: *web
+    init: true
+    environment:
+      DATABASE_URL: postgresql://web:${WEB_PASSWORD}@db:5432/fenceline
+      STREAM_SECRET: ${STREAM_SECRET:?}
+      STREAM_URL: wss://${SITE:?}/stream
+      DEMO_LOGIN: "true"
+      NIGHTLY_RESET: "true"
+    healthcheck: { test: "node -e \"fetch('http://localhost:3040/api/health').then(r => process.exit(r.ok ? 0 : 1))\"", interval: 10s, start_period: 20s }
+    depends_on: { setup: { condition: service_completed_successfully } }
+
+  detector:
+    build: { context: .., dockerfile: detector/Dockerfile }
+    image: fenceline-detector
+    restart: unless-stopped
+    init: true
+    environment:
+      DETECTOR_DATABASE_URL: postgresql://detector:${DETECTOR_PASSWORD}@db:5432/fenceline
+      STREAM_SECRET: ${STREAM_SECRET}
+    healthcheck: { test: ".venv/bin/python -c \"import urllib.request as u; u.urlopen('http://localhost:8040/health')\"", interval: 10s, start_period: 30s }
+    depends_on: { setup: { condition: service_completed_successfully } }
+    logging: *logs
+
+  # The only part the internet can reach. It gets the HTTPS certificate by itself.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment: { SITE: "${SITE}" }
+    ports: ["${HTTP_PORT:-80}:80", "${HTTPS_PORT:-443}:443"]
+    volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, certificates:/data]
+    logging: *logs
+
+volumes:
+  data:
+  certificates:
