@@ -1,0 +1,36 @@
+# Builds the public demo's database: press "Run workflow" once to fill it, then it runs each night.
+# It does nothing unless the repository has the secret DEMO_DATABASE_URL.
+name: demo database
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 3 * * *' # 03:00 UTC. GitHub may start it a few minutes late
+permissions:
+  contents: read
+concurrency: demo-database
+jobs:
+  fresh:
+    runs-on: ubuntu-latest
+    env:
+      ONLINE: 'true'
+      DATABASE_URL: ${{ secrets.DEMO_DATABASE_URL }}
+      WEB_PASSWORD: ${{ secrets.WEB_PASSWORD }}
+      DETECTOR_PASSWORD: ${{ secrets.DETECTOR_PASSWORD }}
+      COMMISSIONER_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+      COMMANDER_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+      OPERATOR_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+      OFFICER_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+      ANALYST_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.DATABASE_URL != ''
+      - uses: actions/setup-node@v4
+        if: env.DATABASE_URL != ''
+        with:
+          node-version: 24
+      - run: npm ci
+        if: env.DATABASE_URL != ''
+        working-directory: web
+      - run: node scripts/online.ts fresh
+        if: env.DATABASE_URL != ''
+        working-directory: web

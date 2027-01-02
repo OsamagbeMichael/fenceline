@@ -103,3 +103,23 @@ def test_a_recording_can_start_again_halfway(monkeypatch):
     monkeypatch.setattr(camera, "_play_once", play)
     camera._run()
     assert plays == [False, False]  # it played twice, and the second time didn't stop itself at once
+
+
+def test_a_resting_recording_leaves_the_database_alone(monkeypatch):
+    opened = []
+    monkeypatch.setattr(psycopg, "connect", lambda *_, **__: opened.append(1) or (_ for _ in ()).throw(psycopg.OperationalError("away")))
+    camera = Camera("clip.mp4", lambda _: [], Store("", "warehouse"), rests=True)
+    camera.sync()
+    assert not opened
+    camera.viewers = 1
+    camera.sync()
+    assert opened
+
+
+def test_a_resting_recording_still_saves_a_waiting_alert(monkeypatch):
+    opened = []
+    monkeypatch.setattr(psycopg, "connect", lambda *_, **__: opened.append(1) or (_ for _ in ()).throw(psycopg.OperationalError("away")))
+    camera = Camera("clip.mp4", lambda _: [], Store("", "warehouse"), rests=True)
+    camera.store.waiting.append(Alert("warehouse", "person", 0.9, (0, 0, 1, 1), ZONE, b"x"))
+    camera.sync()
+    assert opened

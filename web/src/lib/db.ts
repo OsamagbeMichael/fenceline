@@ -8,6 +8,8 @@ if (!url) throw new Error('DATABASE_URL is missing. Copy .env.example to .env.')
 const store = globalThis as unknown as { sql?: postgres.Sql }
 export const sql = (store.sql ??= postgres(url, {
   max: 5,
+  // A free database sleeps only when nothing is connected to it.
+  idle_timeout: process.env.ON_DEMAND === 'true' ? 20 : undefined,
   // Times come back as text, the same on the server and in the browser. Our types promise that.
   types: {
     date: {

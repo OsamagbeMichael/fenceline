@@ -24,7 +24,7 @@ def processors() -> int:
 class Detector:
     # min_score 0.35 was chosen by measuring: see measure/conditions.py and the README. At 0.45 we missed
     # more people at night. A few extra wrong boxes are fine: an alert needs four pictures in a row.
-    def __init__(self, path: Path, threads: int = min(4, processors()), min_score: float = 0.35):
+    def __init__(self, path: Path, threads: int = int(os.environ.get("DETECTOR_THREADS") or min(4, processors())), min_score: float = 0.35):
         options = ort.SessionOptions()
         options.intra_op_num_threads = threads
         # Apple's CoreML is about 5 times faster on a Mac. Anywhere else we use the processor.

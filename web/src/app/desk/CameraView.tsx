@@ -59,7 +59,7 @@ export function CameraView({ camera, fromStart = false }: { camera: Camera; from
             {state === 'ended' ? (
               <button onClick={replay} className="button button-plain">Replay footage</button>
             ) : (
-              <p role="status">{state === 'offline' ? 'The camera is offline. Reconnecting.' : 'Connecting to the camera'}</p>
+              <p role="status">{state === 'offline' ? 'Waiting for the camera. If it was asleep, this takes a moment.' : 'Connecting to the camera'}</p>
             )}
           </div>
         )}

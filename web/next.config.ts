@@ -7,6 +7,8 @@ if (existsSync('../.env')) process.loadEnvFile('../.env')
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   agentRules: false,
+  // Read from disk while the site runs, so a serverless host must copy them in.
+  outputFileTracingIncludes: { '/**': ['./public/geo/**'] },
   headers: async () => [
     {
       source: '/:path*',

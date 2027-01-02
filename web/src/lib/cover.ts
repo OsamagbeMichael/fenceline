@@ -4,6 +4,7 @@ import { BLIND, type AlarmKind, type Called, calledBy, type CoverSettings, LATE,
 import { sql } from './db'
 import { type ScoredShift, scoreShifts, watchPatrol, watchPosts } from './guard'
 import { log } from './incidents'
+import { onDemand } from './on-demand'
 import { patrolText, type StopCheck } from './guard-rules'
 import type { Box, Point, Role, User } from './types'
 
@@ -43,7 +44,8 @@ export async function tick() {
              OR a.created_at >= ${since}::timestamptz)
       ON CONFLICT DO NOTHING`
     const [{ guarded }] = await tx<{ guarded: boolean }[]>`SELECT EXISTS (SELECT 1 FROM shifts WHERE ended_at IS NULL) AS guarded`
-    if (!s.slept) await cameras(tx, guarded || !!night)
+    // On a free host the camera service is asleep when nobody watches, so silence doesn't mean a cut cable.
+    if (!s.slept && !onDemand()) await cameras(tx, guarded || !!night)
     await awakeChecks(tx, s.checkEvery)
     await watchPosts(tx)
     if (guarded && s.patrolEvery) await watchPatrol(tx, s.patrolEvery, Date.parse(s.changedAt))
@@ -105,6 +107,13 @@ export function startTimer() {
     setTimeout(loop, EVERY)
   }
   loop()
+}
+
+/** Used instead of the timer. Any number of open pages lead to at most one look every few seconds. */
+export async function tickIfDue() {
+  if (!onDemand()) return
+  const [{ due }] = await sql<{ due: boolean }[]>`SELECT coalesce(ticked_at < now() - make_interval(secs => ${EVERY / 1000}), true) AS due FROM cover`
+  if (due) await tick()
 }
 
 export const coverRuns = async () => (await sql<{ ok: boolean }[]>`SELECT coalesce(ticked_at > now() - interval '30 seconds', false) AS ok FROM cover`)[0].ok

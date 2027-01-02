@@ -40,10 +40,11 @@ def shows_something(frame) -> bool:
 
 
 class Camera:
-    def __init__(self, source: str, detect: Callable[..., list[Detection]], store: Store, fps: int = FPS, once: bool = False):
+    def __init__(self, source: str, detect: Callable[..., list[Detection]], store: Store, fps: int = FPS, once: bool = False, rests: bool = False):
         self.source = source
         self.fps = fps
         self.once = once  # an exercise needs one alert, not one for every step over the line
+        self.rests = rests  # let go of the database while nobody watches, so a free host can sleep
         self.raised = 0
         self.is_live = "://" in source or source.startswith("webcam:")
         self.detect = detect
@@ -148,6 +149,10 @@ class Camera:
         return cv2.VideoCapture(self.source)
 
     def sync(self) -> None:
+        # Only a recording can rest: a real camera must be watched whether or not anyone is looking.
+        if self.rests and not self.is_live and self.viewers == 0 and not self.store.waiting:
+            self.store.close()
+            return
         if not self.store.waiting and time.monotonic() - self._last_sync < 1:
             return
         if not self.store.ok and time.monotonic() - self._last_sync < 3:

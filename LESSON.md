@@ -154,3 +154,16 @@ feat: run the practice site on one server, with a nightly reset
 test(detector): measure detection by day, at night and in rain
 docs: add README and lesson
 ```
+
+## Free hosts that sleep (2 January 2027)
+
+**Why it changed.** A free host stops your program when nobody uses it. Anything that ran on a timer now has to run when somebody asks.
+
+**The code, in three places.**
+- `detector/fenceline/camera.py`, `sync()`: a recording with no viewer closes its database connection. A real camera never does.
+- `web/src/lib/cover.ts`, `tickIfDue()`: an open page asks for the look that the timer used to do.
+- `web/scripts/online.ts`, `fresh()`: drops the tables and runs `db/*.sql` again inside one transaction, so a failure changes nothing.
+
+**Say it aloud.** "The free version only watches while someone is looking. That suits a demo and would be wrong for a real guard post."
+
+**Your mission.** Without looking, write the `if` in `sync()` that decides whether to rest, and say why each of its four parts is there. Check with `uv run pytest -q`.

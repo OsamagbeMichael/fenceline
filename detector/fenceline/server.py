@@ -28,6 +28,7 @@ DATABASE = os.environ["DETECTOR_DATABASE_URL"]
 PICTURES_PER_SECOND = 30  # shared by all cameras, so adding one slows the others a little, not the Mac
 MAX_PRACTICE = 6  # exercises and drone views at once. The next browser waits and keeps trying
 MAX_PICTURE = 600_000  # bytes; an exercise picture is about 60,000
+ON_DEMAND = os.environ.get("ON_DEMAND") == "true"  # a free host that sleeps when nobody is connected
 
 practising = 0
 model = Detector(ROOT / "assets" / "yolox_s.onnx")
@@ -42,7 +43,7 @@ def detect(frame):
 
 sources = load_cameras(ROOT / "cameras.toml")
 rate = max(4, min(FPS, PICTURES_PER_SECOND // max(1, len(sources))))
-cameras = {id: Camera(source, detect, Store(DATABASE, id), rate) for id, source in sources.items()}
+cameras = {id: Camera(source, detect, Store(DATABASE, id), rate, rests=ON_DEMAND) for id, source in sources.items()}
 
 
 @contextlib.asynccontextmanager

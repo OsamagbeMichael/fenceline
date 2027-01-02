@@ -77,6 +77,8 @@ Needs Docker, uv and Node 24.
 
 ## Put the practice site online
 
+Two ways. **Free:** the website on Vercel, the database on Neon and the camera service on Railway, with `ON_DEMAND=true` so each can sleep; `.github/workflows/demo-database.yml` fills the database and resets it nightly. Night cover then runs only while a page is open. **Always on:** one server with Docker, as below.
+
 It needs one server that stays on, with Docker. Point a domain at it, then:
 ```bash
 ./online/make-env.sh fenceline.example.com

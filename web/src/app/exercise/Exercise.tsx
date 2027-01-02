@@ -229,7 +229,7 @@ export function Exercise() {
             <canvas ref={monitor} width={640} height={360} className="size-full" role="img" aria-label="What the site’s security camera sees" />
             {link !== 'ready' && (
               <p role="status" className="absolute inset-0 grid place-items-center bg-panel px-4 text-center text-quiet">
-                {link === 'offline' ? 'The AI is offline. Start the camera service.' : 'Connecting to the AI'}
+                {link === 'offline' ? 'Waiting for the AI. If it was asleep, this takes a moment.' : 'Connecting to the AI'}
               </p>
             )}
           </div>
